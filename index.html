@@ -1,0 +1,2016 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>ANEC | Sistema de Autorización</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(to right, #e0eafc, #cfdef3);
+            overflow-x: hidden;
+        }
+        .login, .panel {
+            /* Mantener 'display: none' aquí, y usar la clase 'visible' para mostrar */
+            display: none;
+        }
+        .visible {
+            display: flex;
+        }
+        .login {
+            height: 100vh;
+            justify-content: center;
+            align-items: center;
+            background-image: url('https://i.ibb.co/Qf9QW5H/edificio-bg.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+        .login-box {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(12px);
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 0 20px rgba(0,0,0,0.1);
+            width: 90%;
+            max-width: 400px;
+        }
+        .login-box h2 {
+            text-align: center;
+            color: #000;
+        }
+        .login-box input {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 10px;
+            border: none;
+        }
+        .login-box button {
+            width: 100%;
+            padding: 10px;
+            background: #007bff;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background 0.3s ease; /* Añadido para un mejor efecto al pasar el mouse */
+        }
+        .login-box button:hover { /* Añadido para un mejor efecto al pasar el mouse */
+            background: #0056b3;
+        }
+
+        .panel {
+            height: 100vh;
+            /* Aquí también se usará 'display: flex' cuando tenga la clase 'visible' */
+            flex-direction: row;
+        }
+        .sidebar {
+            width: 250px;
+            background: #f5f7fa;
+            border-right: 1px solid #ddd;
+            padding: 1rem;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.05);
+            display: flex; /* Para centrar el contenido verticalmente */
+            flex-direction: column; /* Para apilar los botones */
+            align-items: center; /* Para centrar horizontalmente los botones */
+        }
+        .sidebar h3 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #333; /* Color más oscuro para el título */
+        }
+        .sidebar button {
+            display: block;
+            width: 90%; /* Ajuste para que los botones no ocupen el 100% del sidebar */
+            margin: 8px 0; /* Espaciado ajustado */
+            padding: 10px;
+            border: none;
+            background: #007bff;
+            color: white;
+            border-radius: 8px; /* Radio de borde ligeramente ajustado */
+            cursor: pointer;
+            transition: background 0.3s ease; /* Transición para el hover */
+        }
+        .sidebar button:hover {
+            background: #0056b3;
+        }
+        .content {
+            flex: 1;
+            padding: 1rem;
+            overflow-y: auto;
+            background-color: #fcfdff; /* Un color de fondo más claro para el contenido */
+            border-radius: 10px; /* Bordes redondeados para el área de contenido */
+            margin: 10px; /* Margen para que no toque los bordes del panel */
+            box-shadow: 0 0 10px rgba(0,0,0,0.05); /* Sombra suave */
+        }
+        .module {
+            display: none;
+            padding: 20px; /* Espaciado interno para los módulos */
+        }
+        .module.active {
+            display: block;
+        }
+        input, select, textarea { /* MODIFICACIÓN: Añadido textarea */
+            padding: 12px; /* Aumentado el padding para inputs/selects */
+            margin: 8px 0; /* Ajustado el margen */
+            border-radius: 8px;
+            border: 1px solid #cceeff; /* Borde más suave */
+            width: calc(100% - 24px); /* Ajuste del ancho para compensar el padding */
+            box-sizing: border-box; /* Incluir padding en el ancho total */
+        }
+        .btn {
+            background: #28a745; /* Color verde para acciones principales */
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: none;
+            margin-top: 15px; /* Más margen superior */
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+        .btn:hover {
+            background: #218838;
+        }
+        /* Estilo para el botón "Rechazar" si quieres un color diferente */
+        .btn.reject {
+            background: #dc3545; /* Rojo para rechazar */
+        }
+        .btn.reject:hover {
+            background: #c82333;
+        }
+        .btn.edit {
+            background: #ffc107; /* Amarillo para editar */
+            color: #333;
+            margin-right: 5px;
+        }
+        .btn.edit:hover {
+            background: #e0a800;
+        }
+        .btn.delete {
+            background: #6c757d; /* Gris para eliminar */
+        }
+        .btn.delete:hover {
+            background: #5a6268;
+        }
+        .btn.toggle-status {
+            background-color: #17a2b8; /* Info color for toggle */
+        }
+        .btn.toggle-status:hover {
+            background-color: #138496;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.05); /* Sombra para las tablas */
+        }
+        table, th, td {
+            border: 1px solid #e0e0e0; /* Borde más claro */
+        }
+        th, td {
+            padding: 12px; /* Más padding para celdas */
+            text-align: left; /* Alineación del texto a la izquierda */
+        }
+        th {
+            background-color: #007bff; /* Color de fondo para encabezados */
+            color: white;
+        }
+        tr:nth-child(even) { /* Estilo de fila alternado */
+            background-color: #f8f9fa;
+        }
+        #listaEmpresas {
+            /* Ya no mostrará JSON directamente, así que este estilo será obsoleto para el propósito original */
+            /* Se usará para la tabla generada dinámicamente */
+        }
+        #empresaAsociada {
+            font-weight: bold;
+            color: #0056b3;
+            margin-top: 5px;
+        }
+        #historialCliente h3 {
+            margin-top: 30px;
+            color: #007bff;
+        }
+        #historialCliente table {
+            margin-bottom: 20px; /* Espacio debajo de la tabla de historial de cliente */
+        }
+        .input-group {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+        }
+        .input-group input {
+            flex-grow: 1;
+            margin: 0;
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+        }
+        .input-group button {
+            padding: 12px;
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+            margin: 0;
+            width: auto;
+            min-width: 50px;
+        }
+        /* Estilos para los botones de opción de código */
+        .code-option-group {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+        }
+        .code-option-group label {
+            margin-right: 10px;
+            font-weight: bold;
+        }
+        .code-option-group input[type="radio"] {
+            width: auto;
+            margin-right: 5px;
+        }
+        .code-option-group input[type="text"] {
+            flex-grow: 1;
+        }
+
+        /* */
+        #advertenciaClienteBloqueado {
+            background-color: #ffcccc; /* Fondo rojo claro */
+            color: #cc0000; /* Texto rojo oscuro */
+            border: 1px solid #cc0000;
+            padding: 15px;
+            margin-top: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            display: none; /* Oculto por defecto */
+            animation: fadeInOut 2s infinite alternate; /* Animación de parpadeo suave */
+        }
+
+        @keyframes fadeInOut {
+            0% { opacity: 1; }
+            100% { opacity: 0.7; }
+        }
+        /* */
+
+        /* Estilos específicos para el formulario de edición de autorización */
+        #editAutorizacionForm {
+            background-color: #f0f8ff; /* Light blue background */
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border: 1px solid #b3e0ff;
+            display: none; /* Hidden by default */
+        }
+        #editAutorizacionForm h3 {
+            color: #0056b3;
+            margin-top: 0;
+        }
+        #editAutorizacionForm .form-group {
+            margin-bottom: 15px;
+        }
+        #editAutorizacionForm label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        #editAutorizacionForm input[type="text"],
+        #editAutorizacionForm input[type="number"],
+        #editAutorizacionForm input[type="date"],
+        #editAutorizacionForm select,
+        #editAutorizacionForm textarea {
+            width: calc(100% - 24px); /* Adjust for padding */
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #a8d7ff;
+            box-sizing: border-box;
+        }
+        #editAutorizacionForm .btn-group {
+            margin-top: 20px;
+            text-align: right;
+        }
+        #editAutorizacionForm .btn-group button {
+            margin-left: 10px;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        #editAutorizacionForm .btn-group .btn-save {
+            background-color: #28a745;
+            color: white;
+            border: none;
+        }
+        #editAutorizacionForm .btn-group .btn-save:hover {
+            background-color: #218838;
+        }
+        #editAutorizacionForm .btn-group .btn-cancel {
+            background-color: #6c757d;
+            color: white;
+            border: none;
+        }
+        #editAutorizacionForm .btn-group .btn-cancel:hover {
+            background-color: #5a6268;
+        }
+        .user-type-selection {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .user-type-selection label {
+            margin-right: 15px;
+            font-weight: bold;
+        }
+        .user-type-selection input[type="radio"] {
+            margin-right: 5px;
+            width: auto;
+        }
+        .user-type-selection span {
+            margin-right: 20px;
+        }
+
+        #empresasPermitidasContainer {
+            margin-top: 15px;
+            border: 1px solid #a8d7ff;
+            border-radius: 8px;
+            padding: 10px;
+            background-color: #e6f7ff;
+        }
+        #empresasPermitidasContainer h4 {
+            margin-top: 0;
+            color: #0056b3;
+        }
+        .empresa-checkbox {
+            margin-bottom: 8px;
+            display: block; /* Each checkbox on a new line */
+        }
+    </style>
+</head>
+<body>
+
+<div class="login visible" id="login">
+    <div class="login-box">
+        <h2>ANEC S.A.S</h2>
+        <input type="text" id="user" placeholder="Usuario" autocomplete="username" />
+        <input type="password" id="pass" placeholder="Contraseña" autocomplete="current-password" />
+        <button onclick="login()">Ingresar</button>
+    </div>
+</div>
+
+<div class="panel" id="panel">
+    <div class="sidebar">
+        <h3>Menú</h3>
+        <button id="btnEmpresas" onclick="mostrarModulo('empresas')">Empresas</button>
+        <button id="btnAutorizacion" onclick="mostrarModulo('autorizacion')">Autorización</button>
+        <button id="btnChequesDevueltos" onclick="mostrarModulo('chequesDevueltos')">Cheques Devueltos</button>
+        <button id="btnHistorial" onclick="mostrarModulo('historial')">Historial</button>
+        <button id="btnUsuarios" onclick="mostrarModulo('usuarios')">Crear Usuarios</button>
+        <button id="btnLogout" onclick="confirmarCerrarSesion()">Cerrar Sesión</button>
+    </div>
+    <div class="content">
+        <div class="module" id="empresas">
+            <h2>Gestionar Empresas</h2>
+            <div class="code-option-group">
+                <label>Código de Empresa:</label>
+                <input type="radio" id="autoCode" name="codigoEmpresaOption" value="auto" checked onchange="toggleCodigoEmpresaInput()">
+                <label for="autoCode">Automático</label>
+                <input type="radio" id="manualCode" name="codigoEmpresaOption" value="manual" onchange="toggleCodigoEmpresaInput()">
+                <label for="manualCode">Manual</label>
+            </div>
+            <input type="text" id="codigoEmpresaManual" placeholder="Código Manual (ej. EMP001)" style="display:none;" />
+            <input type="text" id="ruc" placeholder="RUC" />
+            <input type="text" id="nombreEmpresa" placeholder="Nombre de Empresa" />
+            <input type="text" id="direccion" placeholder="Dirección" />
+            <input type="text" id="telefono" placeholder="Teléfono" />
+            <select id="tipoServicio" onchange="togglePlazo()">
+                <option value="">Seleccione Tipo de Servicio</option>
+                <option value="al_dia">Cheque al Día</option>
+                <option value="posfechado">Cheque Posfechado</option>
+                <option value="letra">Letra de Cambio</option>
+            </select>
+            <input type="number" id="comision" placeholder="Comisión (%)" min="0" max="100" step="0.01" />
+            <input type="number" id="montoMax" placeholder="Monto Máximo" min="0" step="0.01" />
+            <input type="number" id="plazo" placeholder="Plazo máximo (días)" style="display:none;" min="1" />
+            <button class="btn" onclick="guardarEmpresa()">Guardar Empresa</button>
+            <button class="btn" id="btnActualizarEmpresa" style="display:none;" onclick="actualizarEmpresa()">Actualizar Empresa</button>
+            <button class="btn reject" id="btnCancelarEdicion" style="display:none;" onclick="cancelarEdicionEmpresa()">Cancelar Edición</button>
+
+            <h3>Empresas Registradas</h3>
+            <div class="input-group">
+                <input type="text" id="buscarRUC" placeholder="Buscar por RUC..." onkeyup="filtrarEmpresasPorRUC()" />
+                <button class="btn"><img src="https://img.icons8.com/ios-glyphs/20/ffffff/search--v1.png" alt="Buscar" style="vertical-align: middle;"></button>
+            </div>
+            <div id="listaEmpresas"></div>
+        </div>
+
+        <div class="module" id="autorizacion">
+            <h2>Solicitar Autorización</h2>
+            <input type="text" id="codigoEmpresa" placeholder="Código Empresa" oninput="mostrarEmpresa(); calcularComision();" />
+            <p id="empresaAsociada"></p>
+            <input type="text" id="banco" placeholder="Banco" />
+            <input type="text" id="cuenta" placeholder="Número de Cuenta" oninput="autofillClienteData(); mostrarHistorialCliente()" />
+            <input type="text" id="cheque" placeholder="Número de Cheque" />
+            <input type="number" id="valor" placeholder="Valor" min="0" step="0.01" oninput="calcularComision()" />
+            <p id="comisionCalculada" style="font-weight: bold; color: #007bff;"></p>
+            <select id="tipoCheque" style="display:none;"></select>
+            <input type="date" id="fechaCobro" style="display:none;" />
+            <input type="text" id="cedula" placeholder="Cédula o RUC" oninput="autofillClienteData(); mostrarHistorialCliente()" />
+            <input type="text" id="nombreCliente" placeholder="Nombre Completo del Cliente" />
+            <input type="text" id="telefonoCliente" placeholder="Número de Teléfono del Cliente" />
+            <button class="btn" onclick="aprobar()">Aprobar</button>
+            <button class="btn reject" onclick="rechazar()">Rechazar</button>
+            <button class="btn" onclick="nuevaAutorizacion()">Nueva Autorizacion</button>
+            <div id="advertenciaClienteBloqueado"></div>
+            <div id="historialCliente"></div>
+        </div>
+
+        <div class="module" id="chequesDevueltos">
+            <h2>Registrar Cheque Devuelto</h2>
+            <div class="input-group">
+                <input type="text" id="autorizacionDevuelta" placeholder="Número de Autorización" />
+                <button class="btn" onclick="cargarDatosAutorizacionDevuelta()">Cargar Datos</button>
+            </div>
+            <p id="infoAutorizacionDevuelta"></p>
+            <input type="date" id="fechaDevolucion" placeholder="Fecha de Devolución" />
+            <textarea id="motivoDevolucion" placeholder="Motivo de la Devolución (Ej: Falta de fondos, Firma no concuerda)" rows="4"></textarea>
+            <button class="btn reject" onclick="bloquearChequeDevuelto()">Bloquear Cheque</button>
+            <button class="btn" onclick="limpiarFormularioDevolucion()">Limpiar Formulario</button>
+
+            <h3>Historial de Cheques Bloqueados</h3>
+            <div id="listaChequesBloqueados"></div>
+        </div>
+        <div class="module" id="historial">
+            <h2>Historial de Autorizaciones</h2>
+            <input type="text" id="filtroHistorial" placeholder="Buscar por cuenta, cheque, cédula, RUC, nombre cliente o valor..." onkeyup="renderHistorial()" />
+            <button class="btn" onclick="exportarExcel()">Exportar a Excel</button>
+            <div id="tablaHistorial"></div>
+
+            <div id="editAutorizacionForm">
+                <h3>Editar Autorización</h3>
+                <div class="form-group">
+                    <label>N° Autorización:</label>
+                    <input type="text" id="editNumAutorizacion" disabled />
+                </div>
+                <div class="form-group">
+                    <label>Fecha Creación:</label>
+                    <input type="text" id="editFechaCreacion" disabled />
+                </div>
+                <div class="form-group">
+                    <label>Empresa:</label>
+                    <select id="editCodigoEmpresa" onchange="actualizarInfoEmpresaEdit();"></select>
+                    <p id="editEmpresaInfo" style="font-size: 0.9em; color: #555;"></p>
+                </div>
+                <div class="form-group">
+                    <label>Banco:</label>
+                    <input type="text" id="editBanco" />
+                </div>
+                <div class="form-group">
+                    <label>Número de Cuenta:</label>
+                    <input type="text" id="editCuenta" />
+                </div>
+                <div class="form-group">
+                    <label>Número de Cheque:</label>
+                    <input type="text" id="editCheque" />
+                </div>
+                <div class="form-group">
+                    <label>Valor:</label>
+                    <input type="number" id="editValor" min="0" step="0.01" />
+                </div>
+                <div class="form-group">
+                    <label>Tipo Cheque:</label>
+                    <select id="editTipoCheque" disabled></select>
+                </div>
+                <div class="form-group">
+                    <label>Fecha de Cobro:</label>
+                    <input type="date" id="editFechaCobro" />
+                </div>
+                <div class="form-group">
+                    <label>Cédula o RUC Cliente:</label>
+                    <input type="text" id="editCedula" />
+                </div>
+                <div class="form-group">
+                    <label>Nombre Completo del Cliente:</label>
+                    <input type="text" id="editNombreCliente" />
+                </div>
+                <div class="form-group">
+                    <label>Número de Teléfono del Cliente:</label>
+                    <input type="text" id="editTelefonoCliente" />
+                </div>
+                <div class="form-group">
+                    <label>Estado:</label>
+                    <select id="editEstado">
+                        <option value="aprobado">Aprobado</option>
+                        <option value="rechazado">Rechazado</option>
+                        <option value="bloqueado">Bloqueado</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Motivo:</label>
+                    <textarea id="editMotivo"></textarea>
+                </div>
+                <div class="btn-group">
+                    <button class="btn btn-save" onclick="guardarEdicionAutorizacion()">Guardar Cambios</button>
+                    <button class="btn btn-cancel" onclick="cancelarEdicionAutorizacion()">Cancelar</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="module" id="usuarios">
+            <h2>Gestionar Usuarios</h2>
+            <input type="text" id="nuevoUsuario" placeholder="Usuario" />
+            <input type="password" id="nuevaContrasena" placeholder="Contraseña" />
+            <div class="user-type-selection">
+                <label>Tipo de Usuario:</label>
+                <span>
+                    <input type="radio" id="tipoInterno" name="userType" value="interno" checked onchange="toggleEmpresasPermitidas()">
+                    <label for="tipoInterno">Interno</label>
+                </span>
+                <span>
+                    <input type="radio" id="tipoExterno" name="userType" value="externo" onchange="toggleEmpresasPermitidas()">
+                    <label for="tipoExterno">Externo</label>
+                </span>
+            </div>
+            <div id="empresasPermitidasContainer" style="display:none;">
+                <h4>Empresas Permitidas (para usuarios Externos)</h4>
+                <div id="listaEmpresasCheckboxes">
+                    </div>
+            </div>
+            <button class="btn" id="btnGuardarUsuario" onclick="crearUsuario()">Guardar Usuario</button>
+            <button class="btn" id="btnActualizarUsuario" style="display:none;" onclick="actualizarUsuario()">Actualizar Usuario</button>
+            <button class="btn reject" id="btnCancelarEdicionUsuario" style="display:none;" onclick="cancelarEdicionUsuario()">Cancelar Edición</button>
+
+            <h3>Usuarios Registrados</h3>
+            <div id="listaUsuarios"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Cargar datos al inicio (si usas localStorage)
+    let empresas = JSON.parse(localStorage.getItem('empresas')) || [];
+    let historial = JSON.parse(localStorage.getItem('historial')) || [];
+    let usuarios = JSON.parse(localStorage.getItem('usuarios')) || [
+        { user: 'admin', pass: '1234', role: 'interno', status: 'activo' } // Usuario inicial
+    ];
+
+    // Variables globales para el estado de la aplicación
+    let currentLoggedInUser = null; // Almacena el usuario logeado
+    let ultimaFechaAutorizacion = localStorage.getItem('ultimaFechaAutorizacion') || '';
+    let contadorAutorizacionDiario = parseInt(localStorage.getItem('contadorAutorizacionDiario')) || 0;
+    let editingEmpresaCodigo = null; // Variable para saber si estamos editando una empresa
+    let editingAuthNum = null; // Variable para saber si estamos editando una autorización
+    let editingUser = null; // Variable para saber si estamos editando un usuario
+
+    // Función para obtener la fecha actual en formato D_M_AA (ej. 31_7_25)
+    function getFormatoFechaActual() {
+        const today = new Date();
+        const day = today.getDate();
+        const month = today.getMonth() + 1; // Enero es 0
+        const year = today.getFullYear().toString().slice(-2); // Últimos dos dígitos del año
+        return `${day}_${month}_${year}`;
+    }
+
+    // Función para guardar datos en localStorage
+    function guardarDatos() {
+        localStorage.setItem('empresas', JSON.stringify(empresas));
+        localStorage.setItem('historial', JSON.stringify(historial));
+        localStorage.setItem('usuarios', JSON.stringify(usuarios));
+        localStorage.setItem('ultimaFechaAutorizacion', ultimaFechaAutorizacion);
+        localStorage.setItem('contadorAutorizacionDiario', contadorAutorizacionDiario.toString());
+    }
+
+    // Inicializa la vista al cargar la página
+    document.addEventListener('DOMContentLoaded', () => {
+        // Asegúrate de que solo la vista de login sea visible al inicio
+        document.getElementById('login').classList.add('visible');
+        document.getElementById('panel').classList.remove('visible');
+        renderListaEmpresas(); // Renderiza la lista de empresas al cargar
+        renderListaUsuarios(); // Renderiza la lista de usuarios al cargar
+        renderListaChequesBloqueados(); // Renderiza la lista de cheques bloqueados al cargar
+        cargarEmpresasCheckboxes(); // Cargar checkboxes de empresas para usuarios externos
+
+        // Verifica si es un nuevo día para resetear el contador de autorización
+        const fechaActual = getFormatoFechaActual();
+        if (ultimaFechaAutorizacion !== fechaActual) {
+            contadorAutorizacionDiario = 0; // Reinicia el contador si es un nuevo día
+            ultimaFechaAutorizacion = fechaActual; // Actualiza la última fecha
+            guardarDatos(); // Guarda los cambios inmediatamente
+        }
+    });
+
+    function login() {
+        const u = document.getElementById('user').value;
+        const p = document.getElementById('pass').value;
+
+        // Buscar el usuario en la lista de usuarios
+        const usuarioEncontrado = usuarios.find(user => user.user === u && user.pass === p);
+
+        if (usuarioEncontrado) {
+            if (usuarioEncontrado.status === 'inactivo') {
+                alert("Su cuenta está inactiva. Por favor, contacte al administrador.");
+                return;
+            }
+            currentLoggedInUser = usuarioEncontrado; // Establecer el usuario logeado
+            document.getElementById('login').classList.remove('visible');
+            document.getElementById('panel').classList.add('visible');
+            ajustarMenuPorRol(); // Ajustar los botones del menú según el rol
+            
+            // Redirigir al módulo inicial según el rol
+            if (currentLoggedInUser.role === 'externo') {
+                mostrarModulo('historial');
+            } else {
+                mostrarModulo('empresas');
+            }
+        } else {
+            alert("Credenciales incorrectas.");
+        }
+    }
+
+    function ajustarMenuPorRol() {
+        const sidebarButtons = [
+            document.getElementById('btnEmpresas'),
+            document.getElementById('btnAutorizacion'),
+            document.getElementById('btnChequesDevueltos'),
+            document.getElementById('btnHistorial'),
+            document.getElementById('btnUsuarios')
+        ];
+        const logoutButton = document.getElementById('btnLogout');
+        const userRole = currentLoggedInUser ? currentLoggedInUser.role : null;
+
+        sidebarButtons.forEach(button => {
+            if (userRole === 'externo') {
+                // Solo permitir acceso al historial para usuarios externos
+                if (button.id === 'btnHistorial') {
+                    button.style.display = 'block';
+                } else {
+                    button.style.display = 'none';
+                }
+            } else {
+                // Mostrar todos los módulos para usuarios internos
+                button.style.display = 'block';
+            }
+        });
+        // Asegurarse de que el botón de cerrar sesión siempre esté visible
+        logoutButton.style.display = 'block';
+    }
+
+    function confirmarCerrarSesion() {
+        if (confirm("¿Estás seguro de que quieres cerrar sesión?")) {
+            currentLoggedInUser = null; // Limpiar el usuario logeado
+            location.reload(); // Recarga la página
+        }
+    }
+
+    function mostrarModulo(id) {
+        // Ocultar el formulario de edición de autorización al cambiar de módulo
+        document.getElementById('editAutorizacionForm').style.display = 'none';
+        editingAuthNum = null; // Limpiar cualquier autorización que se estuviera editando
+
+        document.querySelectorAll('.module').forEach(m => m.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+
+        if (id === "historial") {
+            renderHistorial();
+        } else if (id === "empresas") {
+            renderListaEmpresas(); // Actualiza la lista de empresas al mostrar el módulo
+            cancelarEdicionEmpresa(); // Asegurarse de limpiar el formulario al cambiar de módulo
+        } else if (id === "usuarios") {
+            renderListaUsuarios(); // Actualiza la lista de usuarios al mostrar el módulo
+            cancelarEdicionUsuario(); // Limpiar formulario de usuario
+            cargarEmpresasCheckboxes(); // Recargar checkboxes para usuarios externos
+        } else if (id === "chequesDevueltos") {
+            renderListaChequesBloqueados();
+            limpiarFormularioDevolucion(); // Limpiar el formulario al cambiar de módulo
+        } else if (id === "autorizacion") {
+            nuevaAutorizacion(); // Asegurarse de limpiar el formulario al entrar al módulo de autorización
+        }
+        // Ocultar la advertencia al cambiar de módulo
+        document.getElementById('advertenciaClienteBloqueado').style.display = 'none';
+        document.getElementById('advertenciaClienteBloqueado').innerHTML = '';
+    }
+
+    function togglePlazo() {
+        const tipo = document.getElementById('tipoServicio').value;
+        document.getElementById('plazo').style.display = (tipo === 'posfechado' || tipo === 'letra') ? 'block' : 'none';
+        // Limpiar el valor del plazo si no es necesario para evitar guardar datos erróneos
+        if (document.getElementById('plazo').style.display === 'none') {
+            document.getElementById('plazo').value = '';
+        }
+    }
+
+    function toggleCodigoEmpresaInput() {
+        const manualCodeInput = document.getElementById('codigoEmpresaManual');
+        const autoCodeRadio = document.getElementById('autoCode');
+
+        if (autoCodeRadio.checked) {
+            manualCodeInput.style.display = 'none';
+            manualCodeInput.value = ''; // Limpiar el campo si se cambia a automático
+        } else {
+            manualCodeInput.style.display = 'block';
+        }
+    }
+
+    function generarCodigoAutomatico() {
+        let maxCodigoNum = 0;
+        empresas.forEach(emp => {
+            const numPart = parseInt(emp.codigo.replace('EMP', ''));
+            if (!isNaN(numPart) && numPart > maxCodigoNum) {
+                maxCodigoNum = numPart;
+            }
+        });
+        // Si maxCodigoNum es menor que 1000, rellena con ceros hasta 3 dígitos.
+        // Si es 1000 o más, usará el número completo de dígitos.
+        const nextNum = maxCodigoNum + 1;
+        const padding = nextNum < 1000 ? 3 : nextNum.toString().length;
+        return 'EMP' + nextNum.toString().padStart(padding, '0');
+    }
+
+    function guardarEmpresa() {
+        const ruc = document.getElementById('ruc').value.trim();
+        const nombre = document.getElementById('nombreEmpresa').value.trim();
+        const direccion = document.getElementById('direccion').value.trim();
+        const telefono = document.getElementById('telefono').value.trim();
+        const tipoServicio = document.getElementById('tipoServicio').value;
+        const comision = parseFloat(document.getElementById('comision').value);
+        const montoMax = parseFloat(document.getElementById('montoMax').value);
+        const plazo = document.getElementById('plazo').value.trim(); // Puede ser cadena vacía
+
+        let codigo;
+        const autoCodeRadio = document.getElementById('autoCode');
+        const manualCodeInput = document.getElementById('codigoEmpresaManual');
+
+        if (autoCodeRadio.checked) {
+            codigo = generarCodigoAutomatico();
+        } else {
+            codigo = manualCodeInput.value.trim().toUpperCase(); // Convertir a mayúsculas para consistencia
+            if (!codigo) {
+                alert("Por favor, ingrese un código de empresa manual.");
+                return;
+            }
+            // Verificar si el código manual ya existe
+            if (empresas.some(emp => emp.codigo === codigo)) {
+                alert(`El código de empresa '${codigo}' ya existe. Por favor, elija otro o use la opción automática.`);
+                return;
+            }
+        }
+
+        // Validaciones básicas
+        if (!ruc || !nombre || !direccion || !telefono || !tipoServicio || isNaN(comision) || isNaN(montoMax)) {
+            alert("Por favor, complete todos los campos obligatorios para la empresa y asegúrese que los valores numéricos son correctos.");
+            return;
+        }
+        if (comision < 0 || comision > 100) {
+            alert("La comisión debe estar entre 0 y 100.");
+            return;
+        }
+        if (montoMax <= 0) {
+            alert("El monto máximo debe ser un valor positivo.");
+            return;
+        }
+        if ((tipoServicio === 'posfechado' || tipoServicio === 'letra') && (!plazo || parseInt(plazo) <= 0)) {
+            alert("Para cheques posfechados o letras de cambio, el plazo máximo en días es obligatorio y debe ser un número positivo.");
+            return;
+        }
+
+        empresas.push({
+            codigo,
+            ruc,
+            nombre,
+            telefono,
+            direccion,
+            tipo: tipoServicio,
+            comision: comision,
+            monto: montoMax,
+            plazo: plazo
+        });
+        guardarDatos();
+        alert("Empresa guardada. Código: " + codigo);
+        limpiarFormularioEmpresa();
+        renderListaEmpresas(); // Actualizar la lista mostrada
+        cargarEmpresasCheckboxes(); // Actualizar checkboxes de empresas para usuarios externos
+    }
+
+    function cargarEmpresaParaEdicion(codigo) {
+        const empresa = empresas.find(emp => emp.codigo === codigo);
+        if (empresa) {
+            editingEmpresaCodigo = codigo; // Establecer el código de la empresa que se está editando
+
+            // Cargar los datos en el formulario
+            document.getElementById('autoCode').checked = false; // Deshabilitar automático
+            document.getElementById('manualCode').checked = true; // Habilitar manual
+            toggleCodigoEmpresaInput(); // Mostrar el campo de código manual
+            document.getElementById('codigoEmpresaManual').value = empresa.codigo; // Mostrar el código de la empresa
+
+            document.getElementById('ruc').value = empresa.ruc;
+            document.getElementById('nombreEmpresa').value = empresa.nombre;
+            document.getElementById('direccion').value = empresa.direccion;
+            document.getElementById('telefono').value = empresa.telefono;
+            document.getElementById('tipoServicio').value = empresa.tipo;
+            document.getElementById('comision').value = empresa.comision;
+            document.getElementById('montoMax').value = empresa.monto;
+            document.getElementById('plazo').value = empresa.plazo;
+            togglePlazo(); // Asegurarse de que el campo de plazo se muestre/oculte correctamente
+
+            // Ocultar botón de "Guardar" y mostrar los de "Actualizar" y "Cancelar"
+            document.querySelector('#empresas .btn[onclick="guardarEmpresa()"]').style.display = 'none';
+            document.getElementById('btnActualizarEmpresa').style.display = 'inline-block';
+            document.getElementById('btnCancelarEdicion').style.display = 'inline-block';
+
+            // Deshabilitar la edición del campo de código manual mientras se edita
+            document.getElementById('codigoEmpresaManual').disabled = true;
+        }
+    }
+
+    function actualizarEmpresa() {
+        if (!editingEmpresaCodigo) {
+            alert("No hay empresa seleccionada para actualizar.");
+            return;
+        }
+
+        const index = empresas.findIndex(emp => emp.codigo === editingEmpresaCodigo);
+        if (index === -1) {
+            alert("Error: Empresa no encontrada para actualizar.");
+            return;
+        }
+
+        // Obtener los valores actualizados del formulario
+        const ruc = document.getElementById('ruc').value.trim();
+        const nombre = document.getElementById('nombreEmpresa').value.trim();
+        const direccion = document.getElementById('direccion').value.trim();
+        const telefono = document.getElementById('telefono').value.trim();
+        const tipoServicio = document.getElementById('tipoServicio').value;
+        const comision = parseFloat(document.getElementById('comision').value);
+        const montoMax = parseFloat(document.getElementById('montoMax').value);
+        const plazo = document.getElementById('plazo').value.trim();
+
+        // Validaciones (similares a guardarEmpresa)
+        if (!ruc || !nombre || !direccion || !telefono || !tipoServicio || isNaN(comision) || isNaN(montoMax)) {
+            alert("Por favor, complete todos los campos obligatorios para la empresa y asegúrese que los valores numéricos son correctos.");
+            return;
+        }
+        if (comision < 0 || comision > 100) {
+            alert("La comisión debe estar entre 0 y 100.");
+            return;
+        }
+        if (montoMax <= 0) {
+            alert("El monto máximo debe ser un valor positivo.");
+            return;
+        }
+        if ((tipoServicio === 'posfechado' || tipoServicio === 'letra') && (!plazo || parseInt(plazo) <= 0)) {
+            alert("Para cheques posfechados o letras de cambio, el plazo máximo en días es obligatorio y debe ser un número positivo.");
+            return;
+        }
+
+        // Actualizar el objeto en el array
+        empresas[index] = {
+            ...empresas[index], // Mantener el código original y otras propiedades no editables aquí si las hubiera
+            ruc,
+            nombre,
+            telefono,
+            direccion,
+            tipo: tipoServicio,
+            comision: comision,
+            monto: montoMax,
+            plazo: plazo
+        };
+
+        guardarDatos();
+        alert(`Empresa '${empresas[index].nombre}' actualizada con éxito.`);
+        cancelarEdicionEmpresa(); // Limpiar el formulario y resetear botones
+        renderListaEmpresas(); // Actualizar la lista mostrada
+        cargarEmpresasCheckboxes(); // Actualizar checkboxes de empresas para usuarios externos
+    }
+
+    function eliminarEmpresa(codigo) {
+        if (confirm(`¿Estás seguro de que quieres eliminar la empresa con código ${codigo}?`)) {
+            empresas = empresas.filter(emp => emp.codigo !== codigo);
+            guardarDatos();
+            alert("Empresa eliminada.");
+            renderListaEmpresas();
+            cargarEmpresasCheckboxes(); // Actualizar checkboxes de empresas para usuarios externos
+        }
+    }
+
+    function cancelarEdicionEmpresa() {
+        editingEmpresaCodigo = null; // Resetear la variable de edición
+        limpiarFormularioEmpresa(); // Limpiar todos los campos del formulario
+
+        // Restaurar los botones
+        document.querySelector('#empresas .btn[onclick="guardarEmpresa()"]').style.display = 'inline-block';
+        document.getElementById('btnActualizarEmpresa').style.display = 'none';
+        document.getElementById('btnCancelarEdicion').style.display = 'none';
+
+        // Restaurar opciones de código de empresa
+        document.getElementById('autoCode').checked = true;
+        document.getElementById('manualCode').checked = false;
+        toggleCodigoEmpresaInput(); // Ocultar el campo manual
+        document.getElementById('codigoEmpresaManual').disabled = false; // Habilitar si se vuelve a usar manual
+    }
+
+    function limpiarFormularioEmpresa() {
+        document.getElementById('ruc').value = '';
+        document.getElementById('nombreEmpresa').value = '';
+        document.getElementById('direccion').value = '';
+        document.getElementById('telefono').value = '';
+        document.getElementById('tipoServicio').value = '';
+        document.getElementById('comision').value = '';
+        document.getElementById('montoMax').value = '';
+        document.getElementById('plazo').value = '';
+        document.getElementById('plazo').style.display = 'none'; // Ocultar el plazo si no es necesario
+        document.getElementById('codigoEmpresaManual').value = ''; // Limpiar el campo de código manual
+    }
+
+    // Función para mostrar la lista de empresas en una tabla más legible con opciones de editar/eliminar
+    function renderListaEmpresas(filtroRUC = '') {
+        let html = "";
+        const empresasFiltradas = empresas.filter(emp =>
+            emp.ruc.toLowerCase().includes(filtroRUC.toLowerCase())
+        );
+
+        if (empresasFiltradas.length > 0) {
+            html += "<table><tr><th>Código</th><th>RUC</th><th>Nombre</th><th>Teléfono</th><th>Dirección</th><th>Tipo Servicio</th><th>Comisión (%)</th><th>Monto Máximo</th><th>Plazo (días)</th><th>Acciones</th></tr>";
+            empresasFiltradas.forEach(emp => {
+                html += `<tr>
+                    <td>${emp.codigo}</td>
+                    <td>${emp.ruc}</td>
+                    <td>${emp.nombre}</td>
+                    <td>${emp.telefono}</td>
+                    <td>${emp.direccion}</td>
+                    <td>${emp.tipo === 'al_dia' ? 'Cheque al Día' : emp.tipo === 'posfechado' ? 'Cheque Posfechado' : 'Letra de Cambio'}</td>
+                    <td>${emp.comision.toFixed(2)}</td>
+                    <td>${emp.monto.toFixed(2)}</td>
+                    <td>${emp.plazo || 'N/A'}</td>
+                    <td>
+                        <button class="btn edit" onclick="cargarEmpresaParaEdicion('${emp.codigo}')">Editar</button>
+                        <button class="btn delete" onclick="eliminarEmpresa('${emp.codigo}')">Eliminar</button>
+                    </td>
+                </tr>`;
+            });
+            html += "</table>";
+        } else {
+            html += "<p>No hay empresas registradas que coincidan con la búsqueda.</p>";
+        }
+        document.getElementById('listaEmpresas').innerHTML = html;
+    }
+
+    function filtrarEmpresasPorRUC() {
+        const rucBuscar = document.getElementById('buscarRUC').value.trim();
+        renderListaEmpresas(rucBuscar);
+    }
+
+    function mostrarEmpresa() {
+        const cod = document.getElementById('codigoEmpresa').value.trim();
+        const emp = empresas.find(e => e.codigo === cod);
+        const empresaAsociadaElem = document.getElementById('empresaAsociada');
+        const tipoChequeSelect = document.getElementById('tipoCheque');
+        const fechaCobroInput = document.getElementById('fechaCobro');
+
+        if (emp) {
+            empresaAsociadaElem.innerText = `Empresa Asociada: ${emp.nombre} (RUC: ${emp.ruc}, Teléfono: ${emp.telefono})`;
+            // Configurar el select de tipo de cheque con la información de la empresa
+            tipoChequeSelect.innerHTML = `<option value="${emp.tipo}">${emp.tipo === 'al_dia' ? 'Cheque al Día' : emp.tipo === 'posfechado' ? 'Cheque Posfechado' : 'Letra de Cambio'}</option>`;
+            tipoChequeSelect.style.display = 'block'; // Mostrar el tipo de cheque seleccionado
+
+            // Mostrar u ocultar la fecha de cobro según el tipo de servicio
+            fechaCobroInput.style.display = (emp.tipo !== 'al_dia') ? 'block' : 'none';
+        } else {
+            empresaAsociadaElem.innerText = 'Código de empresa no encontrado.';
+            tipoChequeSelect.style.display = 'none';
+            tipoChequeSelect.innerHTML = ''; // Limpiar opciones
+            fechaCobroInput.style.display = 'none';
+            document.getElementById('comisionCalculada').innerText = ''; // Limpiar comisión si no hay empresa
+        }
+    }
+
+    // Nueva función para calcular la comisión
+    function calcularComision() {
+        const codEmp = document.getElementById('codigoEmpresa').value.trim();
+        const valorInput = document.getElementById('valor');
+        const comisionCalculadaElem = document.getElementById('comisionCalculada');
+
+        const empresa = empresas.find(e => e.codigo === codEmp);
+        const valor = parseFloat(valorInput.value);
+
+        if (empresa && !isNaN(valor) && valor > 0) {
+            const comision = (valor * empresa.comision) / 100;
+            comisionCalculadaElem.innerText = `Comisión Calculada: $${comision.toFixed(2)}`;
+        } else {
+            comisionCalculadaElem.innerText = '';
+        }
+    }
+
+    // Nueva función para autorrellenar datos del cliente
+    function autofillClienteData() {
+        const cedula = document.getElementById('cedula').value.trim();
+        const cuenta = document.getElementById('cuenta').value.trim();
+
+        if (cedula || cuenta) {
+            // Buscar el último registro de historial para esta cédula o cuenta
+            const lastEntry = historial.slice().reverse().find(item =>
+                (cedula && item.cedula === cedula) || (cuenta && item.cuenta === cuenta)
+            );
+
+            if (lastEntry) {
+                document.getElementById('nombreCliente').value = lastEntry.nombreCliente || '';
+                document.getElementById('telefonoCliente').value = lastEntry.telefonoCliente || '';
+            } else {
+                // Si no se encuentra historial, limpiar los campos para nueva entrada
+                if (!document.getElementById('nombreCliente').value) document.getElementById('nombreCliente').value = '';
+                if (!document.getElementById('telefonoCliente').value) document.getElementById('telefonoCliente').value = '';
+            }
+        }
+    }
+
+
+    function aprobar() {
+        const codEmp = document.getElementById('codigoEmpresa').value.trim();
+        const empresa = empresas.find(e => e.codigo === codEmp);
+
+        if (!empresa) {
+            alert("Código de empresa no válido. Por favor, ingrese un código de empresa existente.");
+            return;
+        }
+
+        const banco = document.getElementById('banco').value.trim();
+        const cuenta = document.getElementById('cuenta').value.trim();
+        const chequeNum = document.getElementById('cheque').value.trim();
+        const valor = parseFloat(document.getElementById('valor').value);
+        const tipoCheque = document.getElementById('tipoCheque').value; // Este ya se carga desde la empresa
+        const fechaCobro = document.getElementById('fechaCobro').value;
+        const cedula = document.getElementById('cedula').value.trim();
+        const nombreCliente = document.getElementById('nombreCliente').value.trim();
+        const telefonoCliente = document.getElementById('telefonoCliente').value.trim();
+
+        // Validaciones de campos obligatorios
+        if (!banco) { alert("El campo 'Banco' es obligatorio."); return; }
+        if (!cuenta) { alert("El campo 'Número de Cuenta' es obligatorio."); return; }
+        if (!chequeNum) { alert("El campo 'Número de Cheque' es obligatorio."); return; }
+        if (isNaN(valor) || valor <= 0) { alert("El 'Valor' es obligatorio y debe ser un número positivo."); return; }
+        if (!cedula) { alert("El campo 'Cédula o RUC' es obligatorio."); return; }
+        if (!nombreCliente) { alert("El campo 'Nombre Completo del Cliente' es obligatorio."); return; }
+        if (!telefonoCliente) { alert("El campo 'Número de Teléfono del Cliente' es obligatorio."); return; }
+
+
+        // Validación de monto máximo
+        if (valor > empresa.monto) {
+            alert(`El valor del cheque (${valor.toFixed(2)}) excede el monto máximo permitido para esta empresa (${empresa.monto.toFixed(2)}).`);
+            return;
+        }
+
+        // Validación de fecha de cobro para posfechados/letras
+        if ((empresa.tipo === 'posfechado' || empresa.tipo === 'letra')) {
+            if (!fechaCobro) {
+                alert("Para cheques posfechados o letras de cambio, la 'Fecha de Cobro' es obligatoria.");
+                return;
+            }
+            const today = new Date();
+            today.setHours(0,0,0,0); // Normalizar a inicio del día para la comparación
+
+            const cobroDate = new Date(fechaCobro);
+            cobroDate.setHours(0,0,0,0); // Normalizar
+
+            if (cobroDate <= today) {
+                alert("Para cheques posfechados o letras de cambio, la 'Fecha de Cobro' debe ser posterior a la fecha actual.");
+                return;
+            }
+
+            // Validación de plazo máximo
+            if (empresa.plazo && parseInt(empresa.plazo) > 0) {
+                // Calcular la fecha límite de plazo
+                const limiteDate = new Date(today);
+                limiteDate.setDate(today.getDate() + parseInt(empresa.plazo));
+
+                if (cobroDate > limiteDate) {
+                    alert(`La fecha de cobro (${fechaCobro}) excede el plazo máximo permitido de ${empresa.plazo} días para este tipo de servicio. La fecha límite es ${limiteDate.toLocaleDateString('es-EC')}.`);
+                    return;
+                }
+            }
+        }
+
+
+        // Verificar si el cliente está bloqueado
+        const clienteBloqueado = historial.some(item =>
+            item.cedula === cedula && item.estado === 'bloqueado'
+        );
+
+        if (clienteBloqueado) {
+            document.getElementById('advertenciaClienteBloqueado').style.display = 'block';
+            document.getElementById('advertenciaClienteBloqueado').innerHTML = `<strong>¡Advertencia!</strong> El cliente con cédula/RUC ${cedula} está bloqueado debido a cheques devueltos. No se puede aprobar la autorización.`;
+            alert("Cliente bloqueado. No se puede procesar la autorización.");
+            return;
+        } else {
+            document.getElementById('advertenciaClienteBloqueado').style.display = 'none';
+            document.getElementById('advertenciaClienteBloqueado').innerHTML = '';
+        }
+
+        // Generación del número de autorización según el nuevo formato diario
+        const fechaActual = getFormatoFechaActual();
+        if (ultimaFechaAutorizacion !== fechaActual) {
+            contadorAutorizacionDiario = 1; // Reinicia y establece en 1 para el nuevo día
+            ultimaFechaAutorizacion = fechaActual;
+        } else {
+            contadorAutorizacionDiario++;
+        }
+        const numAutorizacion = `${fechaActual}_${contadorAutorizacionDiario}`;
+
+
+        historial.push({
+            numero: numAutorizacion,
+            fecha: new Date().toLocaleDateString('es-EC'),
+            hora: new Date().toLocaleTimeString('es-EC'),
+            codigoEmpresa: codEmp,
+            nombreEmpresa: empresa.nombre,
+            rucEmpresa: empresa.ruc,
+            banco: banco,
+            cuenta: cuenta,
+            cheque: chequeNum,
+            valor: valor,
+            comision: (valor * empresa.comision) / 100, // Guardar la comisión calculada
+            tipoCheque: tipoCheque,
+            fechaCobro: fechaCobro,
+            cedula: cedula,
+            nombreCliente: nombreCliente,
+            telefonoCliente: telefonoCliente,
+            estado: 'aprobado',
+            motivo: '' // Se inicializa vacío
+        });
+        guardarDatos();
+        alert(`Autorización ${numAutorizacion} aprobada.`);
+        nuevaAutorizacion();
+        // Ya no es necesario llamar a mostrarHistorialCliente aquí, ya que autofillClienteData() la llama
+    }
+
+    function rechazar() {
+        const codEmp = document.getElementById('codigoEmpresa').value.trim();
+        const empresa = empresas.find(e => e.codigo === codEmp);
+
+        if (!empresa) {
+            alert("Código de empresa no válido. Por favor, ingrese un código de empresa existente.");
+            return;
+        }
+
+        const banco = document.getElementById('banco').value.trim();
+        const cuenta = document.getElementById('cuenta').value.trim();
+        const chequeNum = document.getElementById('cheque').value.trim();
+        const valor = parseFloat(document.getElementById('valor').value);
+        const tipoCheque = document.getElementById('tipoCheque').value;
+        const fechaCobro = document.getElementById('fechaCobro').value;
+        const cedula = document.getElementById('cedula').value.trim();
+        const nombreCliente = document.getElementById('nombreCliente').value.trim();
+        const telefonoCliente = document.getElementById('telefonoCliente').value.trim();
+        const motivoRechazo = prompt("Ingrese el motivo del rechazo:");
+
+        if (!motivoRechazo) {
+            alert("Se requiere un motivo para rechazar la autorización.");
+            return;
+        }
+
+        // Validaciones de campos obligatorios
+        if (!banco) { alert("El campo 'Banco' es obligatorio."); return; }
+        if (!cuenta) { alert("El campo 'Número de Cuenta' es obligatorio."); return; }
+        if (!chequeNum) { alert("El campo 'Número de Cheque' es obligatorio."); return; }
+        if (isNaN(valor) || valor <= 0) { alert("El 'Valor' es obligatorio y debe ser un número positivo."); return; }
+        if (!cedula) { alert("El campo 'Cédula o RUC' es obligatorio."); return; }
+        if (!nombreCliente) { alert("El campo 'Nombre Completo del Cliente' es obligatorio."); return; }
+        if (!telefonoCliente) { alert("El campo 'Número de Teléfono del Cliente' es obligatorio."); return; }
+
+
+        // Generación del número de autorización según el nuevo formato diario
+        const fechaActual = getFormatoFechaActual();
+        if (ultimaFechaAutorizacion !== fechaActual) {
+            contadorAutorizacionDiario = 1; // Reinicia y establece en 1 para el nuevo día
+            ultimaFechaAutorizacion = fechaActual;
+        } else {
+            contadorAutorizacionDiario++;
+        }
+        const numAutorizacion = `${fechaActual}_${contadorAutorizacionDiario}`;
+
+
+        historial.push({
+            numero: numAutorizacion,
+            fecha: new Date().toLocaleDateString('es-EC'),
+            hora: new Date().toLocaleTimeString('es-EC'),
+            codigoEmpresa: codEmp,
+            nombreEmpresa: empresa.nombre,
+            rucEmpresa: empresa.ruc,
+            banco: banco,
+            cuenta: cuenta,
+            cheque: chequeNum,
+            valor: valor,
+            comision: (valor * empresa.comision) / 100, // Guardar la comisión calculada
+            tipoCheque: tipoCheque,
+            fechaCobro: fechaCobro,
+            cedula: cedula,
+            nombreCliente: nombreCliente,
+            telefonoCliente: telefonoCliente,
+            estado: 'rechazado',
+            motivo: motivoRechazo
+        });
+        guardarDatos();
+        alert(`Autorización ${numAutorizacion} rechazada. Motivo: ${motivoRechazo}`);
+        nuevaAutorizacion();
+        // Ya no es necesario llamar a mostrarHistorialCliente aquí, ya que autofillClienteData() la llama
+    }
+
+    function nuevaAutorizacion() {
+        document.getElementById('codigoEmpresa').value = '';
+        document.getElementById('empresaAsociada').innerText = '';
+        document.getElementById('banco').value = '';
+        document.getElementById('cuenta').value = '';
+        document.getElementById('cheque').value = '';
+        document.getElementById('valor').value = '';
+        document.getElementById('comisionCalculada').innerText = '';
+        document.getElementById('tipoCheque').style.display = 'none';
+        document.getElementById('tipoCheque').innerHTML = '';
+        document.getElementById('fechaCobro').value = '';
+        document.getElementById('fechaCobro').style.display = 'none';
+        document.getElementById('cedula').value = '';
+        document.getElementById('nombreCliente').value = '';
+        document.getElementById('telefonoCliente').value = '';
+        document.getElementById('historialCliente').innerHTML = ''; // Limpiar historial
+        document.getElementById('advertenciaClienteBloqueado').style.display = 'none'; // Ocultar advertencia
+        document.getElementById('advertenciaClienteBloqueado').innerHTML = '';
+    }
+
+    function mostrarHistorialCliente() {
+        const cedula = document.getElementById('cedula').value.trim();
+        const cuenta = document.getElementById('cuenta').value.trim();
+        const historialClienteDiv = document.getElementById('historialCliente');
+        let html = "";
+
+        if (cedula || cuenta) {
+            const registrosCliente = historial.filter(item =>
+                (cedula && item.cedula === cedula) || (cuenta && item.cuenta === cuenta)
+            ).sort((a, b) => {
+                // Ordenar por la fecha completa del número de autorización (año, mes, día) y luego por el secuencial.
+                const parseAuthNumber = (authNum) => {
+                    const parts = authNum.split('_');
+                    if (parts.length === 4) {
+                        const year = parseInt(parts[2]) < 100 ? 2000 + parseInt(parts[2]) : parseInt(parts[2]); // Manejar años de 2 dígitos (ej. 25 -> 2025)
+                        return new Date(year, parseInt(parts[1]) - 1, parseInt(parts[0])).getTime() + parseInt(parts[3]);
+                    }
+                    // Fallback para formatos antiguos o inválidos, se ordena al final
+                    const dateA = new Date(a.fecha.split('/').reverse().join('-') + ' ' + a.hora);
+                    const dateB = new Date(b.fecha.split('/').reverse().join('-') + ' ' + b.hora);
+                    return dateB - dateA;
+                };
+                return parseAuthNumber(b.numero) - parseAuthNumber(a.numero);
+            });
+
+            const clienteBloqueado = historial.some(item =>
+                item.cedula === cedula && item.estado === 'bloqueado'
+            );
+
+            if (clienteBloqueado) {
+                document.getElementById('advertenciaClienteBloqueado').style.display = 'block';
+                document.getElementById('advertenciaClienteBloqueado').innerHTML = `<strong>¡Advertencia!</strong> El cliente con cédula/RUC ${cedula} está bloqueado debido a cheques devueltos.`;
+            } else {
+                document.getElementById('advertenciaClienteBloqueado').style.display = 'none';
+                document.getElementById('advertenciaClienteBloqueado').innerHTML = '';
+            }
+
+            if (registrosCliente.length > 0) {
+                html += "<h3>Historial de Transacciones del Cliente</h3>";
+                // Añadir Banco, Cheque, y Cédula/RUC Cliente
+                html += "<table><tr><th>Fecha</th><th>Hora</th><th>N° Autorización</th><th>Empresa</th><th>Banco</th><th>Cuenta</th><th>Cheque</th><th>Valor</th><th>Comisión</th><th>Tipo Cheque</th><th>F. Cobro</th><th>Cédula/RUC Cliente</th><th>Nombre Cliente</th><th>Estado</th><th>Motivo</th></tr>";
+                registrosCliente.forEach(item => {
+                    let estadoColor = '';
+                    if (item.estado === 'aprobado') {
+                        estadoColor = 'color: green; font-weight: bold;';
+                    } else if (item.estado === 'rechazado') {
+                        estadoColor = 'color: orange; font-weight: bold;';
+                    } else if (item.estado === 'bloqueado') {
+                        estadoColor = 'color: red; font-weight: bold;';
+                    }
+                    html += `<tr>
+                        <td>${item.fecha}</td>
+                        <td>${item.hora}</td>
+                        <td>${item.numero}</td>
+                        <td>${item.nombreEmpresa}</td>
+                        <td>${item.banco}</td>
+                        <td>${item.cuenta}</td>
+                        <td>${item.cheque}</td>
+                        <td>${item.valor.toFixed(2)}</td>
+                        <td>${item.comision ? item.comision.toFixed(2) : 'N/A'}</td>
+                        <td>${item.tipoCheque === 'al_dia' ? 'Al Día' : item.tipoCheque === 'posfechado' ? 'Posfechado' : 'Letra'}</td>
+                        <td>${item.fechaCobro || 'N/A'}</td>
+                        <td>${item.cedula}</td>
+                        <td>${item.nombreCliente}</td>
+                        <td style="${estadoColor}">${item.estado.charAt(0).toUpperCase() + item.estado.slice(1)}</td>
+                        <td>${item.motivo || 'N/A'}</td>
+                    </tr>`;
+                });
+                html += "</table>";
+            } else {
+                html += "<p>No hay historial para este cliente/cuenta.</p>";
+            }
+            historialClienteDiv.innerHTML = html;
+        } else {
+            historialClienteDiv.innerHTML = ''; // Limpiar si no hay cédula ni cuenta
+        }
+    }
+
+    function cargarDatosAutorizacionDevuelta() {
+        const numAutorizacion = document.getElementById('autorizacionDevuelta').value.trim();
+        const auth = historial.find(item => item.numero === numAutorizacion);
+        const infoDiv = document.getElementById('infoAutorizacionDevuelta');
+
+        if (auth) {
+            infoDiv.innerHTML = `
+                <p><strong>Empresa:</strong> ${auth.nombreEmpresa}</p>
+                <p><strong>Cliente:</strong> ${auth.nombreCliente} (Cédula/RUC: ${auth.cedula})</p>
+                <p><strong>Banco:</strong> ${auth.banco}</p>
+                <p><strong>Cuenta:</strong> ${auth.cuenta}</p>
+                <p><strong>Cheque:</strong> ${auth.cheque}</p>
+                <p><strong>Valor:</strong> ${auth.valor.toFixed(2)}</p>
+                <p><strong>Tipo:</strong> ${auth.tipoCheque === 'al_dia' ? 'Cheque al Día' : auth.tipoCheque === 'posfechado' ? 'Cheque Posfechado' : 'Letra de Cambio'}</p>
+                <p><strong>Estado Actual:</strong> <span style="color: ${auth.estado === 'bloqueado' ? 'red' : 'inherit'}; font-weight: bold;">${auth.estado.charAt(0).toUpperCase() + auth.estado.slice(1)}</span></p>
+            `;
+            // Precargar campos si es necesario (aunque el propósito es solo mostrar información para bloquear)
+            // document.getElementById('cedulaDevuelta').value = auth.cedula; // Si existiera un campo para esto
+        } else {
+            infoDiv.innerHTML = '<p>Número de autorización no encontrado.</p>';
+        }
+    }
+
+    function bloquearChequeDevuelto() {
+        const numAutorizacion = document.getElementById('autorizacionDevuelta').value.trim();
+        const fechaDevolucion = document.getElementById('fechaDevolucion').value;
+        const motivoDevolucion = document.getElementById('motivoDevolucion').value.trim();
+
+        if (!numAutorizacion || !fechaDevolucion || !motivoDevolucion) {
+            alert("Por favor, cargue los datos de la autorización y complete la fecha y el motivo de la devolución.");
+            return;
+        }
+
+        const index = historial.findIndex(item => item.numero === numAutorizacion);
+
+        if (index !== -1) {
+            if (historial[index].estado === 'bloqueado') {
+                alert("Este cheque ya se encuentra bloqueado.");
+                return;
+            }
+            // Guardar el estado anterior y el motivo original para el historial de devoluciones
+            const estadoAnterior = historial[index].estado;
+            const motivoOriginal = historial[index].motivo;
+
+            historial[index].estado = 'bloqueado';
+            historial[index].motivo = `DEVUELTO: ${motivoDevolucion} (Fecha Devolución: ${fechaDevolucion})`;
+            historial[index].fechaDevolucion = fechaDevolucion; // Añadir fecha de devolución
+            historial[index].historialDevoluciones = historial[index].historialDevoluciones || [];
+            historial[index].historialDevoluciones.push({
+                tipo: 'bloqueado',
+                fecha: new Date().toLocaleDateString('es-EC'),
+                hora: new Date().toLocaleTimeString('es-EC'),
+                motivo: motivoDevolucion,
+                fechaDevolucion: fechaDevolucion,
+                estadoAnterior: estadoAnterior,
+                motivoAnterior: motivoOriginal
+            });
+
+            guardarDatos();
+            alert(`Cheque de autorización ${numAutorizacion} marcado como devuelto y bloqueado.`);
+            limpiarFormularioDevolucion();
+            renderListaChequesBloqueados(); // Actualizar la tabla de cheques bloqueados
+        } else {
+            alert("Número de autorización no encontrado en el historial.");
+        }
+    }
+
+    function limpiarFormularioDevolucion() {
+        document.getElementById('autorizacionDevuelta').value = '';
+        document.getElementById('infoAutorizacionDevuelta').innerHTML = '';
+        document.getElementById('fechaDevolucion').value = '';
+        document.getElementById('motivoDevolucion').value = '';
+    }
+
+    function renderListaChequesBloqueados() {
+        const chequesBloqueados = historial.filter(item => item.estado === 'bloqueado');
+        const listaDiv = document.getElementById('listaChequesBloqueados');
+        let html = "";
+
+        if (chequesBloqueados.length > 0) {
+            html += "<table><tr><th>N° Autorización</th><th>Fecha Bloqueo</th><th>Cédula/RUC Cliente</th><th>Nombre Cliente</th><th>Valor</th><th>Motivo Bloqueo</th><th>Acciones</th></tr>";
+            chequesBloqueados.forEach(item => {
+                // Mostrar la fecha de bloqueo (fecha del historial.push original o la fechaDevolucion si existe)
+                const fechaBloqueo = item.fechaDevolucion || item.fecha;
+                html += `<tr>
+                    <td>${item.numero}</td>
+                    <td>${fechaBloqueo || 'N/A'}</td>
+                    <td>${item.cedula}</td>
+                    <td>${item.nombreCliente}</td>
+                    <td>${item.valor.toFixed(2)}</td>
+                    <td>${item.motivo || 'N/A'}</td>
+                    <td>
+                        <button class="btn" onclick="desbloquearCheque('${item.numero}')">Desbloquear</button>
+                    </td>
+                </tr>`;
+            });
+            html += "</table>";
+        } else {
+            html += "<p>No hay cheques bloqueados registrados.</p>";
+        }
+        listaDiv.innerHTML = html;
+    }
+
+    function desbloquearCheque(numAutorizacion) {
+        const motivoDesbloqueo = prompt("Ingrese el motivo por el cual se desbloquea el cheque:");
+        if (!motivoDesbloqueo) {
+            alert("Se requiere un motivo para desbloquear el cheque.");
+            return;
+        }
+
+        if (confirm(`¿Estás seguro de que quieres desbloquear el cheque con autorización ${numAutorizacion}? Motivo: ${motivoDesbloqueo}`)) {
+            const index = historial.findIndex(item => item.numero === numAutorizacion);
+            if (index !== -1) {
+                // Registrar el evento de desbloqueo en el historial de devoluciones
+                historial[index].historialDevoluciones = historial[index].historialDevoluciones || [];
+                historial[index].historialDevoluciones.push({
+                    tipo: 'desbloqueado',
+                    fecha: new Date().toLocaleDateString('es-EC'),
+                    hora: new Date().toLocaleTimeString('es-EC'),
+                    motivo: motivoDesbloqueo,
+                    estadoAnterior: historial[index].estado,
+                    motivoAnterior: historial[index].motivo
+                });
+
+                // Restaurar el estado a 'aprobado' y limpiar el motivo de devolución
+                historial[index].estado = 'aprobado';
+                historial[index].motivo = ''; // Limpiar el motivo de devolución
+                delete historial[index].fechaDevolucion; // Eliminar la fecha de devolución
+
+                guardarDatos();
+                alert(`Cheque de autorización ${numAutorizacion} desbloqueado.`);
+                renderListaChequesBloqueados();
+                // No es necesario llamar a mostrarHistorialCliente aquí, ya que el formulario de autorización ya no está activo
+            } else {
+                alert("Error: Autorización no encontrada.");
+            }
+        }
+    }
+
+    function renderHistorial() {
+        const tablaHistorialDiv = document.getElementById('tablaHistorial');
+        const filtro = document.getElementById('filtroHistorial').value.toLowerCase().trim();
+        let html = "";
+
+        let historialFiltrado = historial;
+
+        // Si es un usuario externo, filtrar estrictamente por empresas asignadas
+        if (currentLoggedInUser && currentLoggedInUser.role === 'externo') {
+            const empresasPermitidas = currentLoggedInUser.empresasPermitidas || [];
+            historialFiltrado = historialFiltrado.filter(item =>
+                empresasPermitidas.includes(item.codigoEmpresa)
+            );
+            if (historialFiltrado.length === 0) {
+                tablaHistorialDiv.innerHTML = "<p>No hay historial de autorizaciones para las empresas a las que tiene acceso.</p>";
+                return;
+            }
+        }
+
+        // Filtrar por texto de búsqueda
+        historialFiltrado = historialFiltrado.filter(item => {
+            const clienteInfo = `${item.nombreCliente} ${item.cedula} ${item.rucEmpresa || ''}`.toLowerCase(); // Se asume que cedula puede ser RUC del cliente
+            return (
+                item.cuenta.toLowerCase().includes(filtro) ||
+                item.cheque.toLowerCase().includes(filtro) ||
+                item.cedula.toLowerCase().includes(filtro) ||
+                item.valor.toFixed(2).includes(filtro) ||
+                clienteInfo.includes(filtro)
+            );
+        }).sort((a, b) => { // Ordenar por la fecha completa del número de autorización (año, mes, día) y luego por el secuencial.
+            const parseAuthNumber = (authNum) => {
+                const parts = authNum.split('_');
+                // Asegurarse de que el formato sea el esperado antes de intentar parsear
+                if (parts.length === 4) {
+                    const year = parseInt(parts[2]) < 100 ? 2000 + parseInt(parts[2]) : parseInt(parts[2]); // Manejar años de 2 dígitos (ej. 25 -> 2025)
+                    return new Date(year, parseInt(parts[1]) - 1, parseInt(parts[0])).getTime() + parseInt(parts[3]);
+                }
+                // Fallback para formatos antiguos o inválidos, se ordena al final
+                const dateA = new Date(a.fecha.split('/').reverse().join('-') + ' ' + a.hora);
+                const dateB = new Date(b.fecha.split('/').reverse().join('-') + ' ' + b.hora);
+                return dateB - dateA; // Fallback to original date sort
+            };
+            return parseAuthNumber(b.numero) - parseAuthNumber(a.numero);
+        });
+
+
+        if (historialFiltrado.length > 0) {
+            html += "<table><tr><th>Fecha</th><th>Hora</th><th>N° Autorización</th><th>Empresa (Código)</th><th>RUC Empresa</th><th>Banco</th><th>Cuenta</th><th>Cheque</th><th>Valor</th><th>Comisión</th><th>Tipo Cheque</th><th>F. Cobro</th><th>Cédula/RUC Cliente</th><th>Nombre Cliente</th><th>Teléfono Cliente</th><th>Estado</th><th>Motivo</th><th>Acciones</th></tr>";
+            historialFiltrado.forEach(item => {
+                let estadoColor = '';
+                if (item.estado === 'aprobado') {
+                    estadoColor = 'color: green; font-weight: bold;';
+                } else if (item.estado === 'rechazado') {
+                    estadoColor = 'color: orange; font-weight: bold;';
+                } else if (item.estado === 'bloqueado') {
+                    estadoColor = 'color: red; font-weight: bold;';
+                }
+                html += `<tr>
+                    <td>${item.fecha}</td>
+                    <td>${item.hora}</td>
+                    <td>${item.numero}</td>
+                    <td>${item.nombreEmpresa} (${item.codigoEmpresa})</td>
+                    <td>${item.rucEmpresa}</td>
+                    <td>${item.banco}</td>
+                    <td>${item.cuenta}</td>
+                    <td>${item.cheque}</td>
+                    <td>${item.valor.toFixed(2)}</td>
+                    <td>${item.comision ? item.comision.toFixed(2) : 'N/A'}</td>
+                    <td>${item.tipoCheque === 'al_dia' ? 'Al Día' : item.tipoCheque === 'posfechado' ? 'Posfechado' : 'Letra'}</td>
+                    <td>${item.fechaCobro || 'N/A'}</td>
+                    <td>${item.cedula}</td>
+                    <td>${item.nombreCliente}</td>
+                    <td>${item.telefonoCliente}</td>
+                    <td style="${estadoColor}">${item.estado.charAt(0).toUpperCase() + item.estado.slice(1)}</td>
+                    <td>${item.motivo || 'N/A'}</td>
+                    <td><button class="btn edit" onclick="cargarAutorizacionParaEdicion('${item.numero}')">Editar</button></td>
+                </tr>`;
+            });
+            html += "</table>";
+        } else {
+            html += "<p>No hay historial de autorizaciones para mostrar que coincida con la búsqueda.</p>";
+        }
+        tablaHistorialDiv.innerHTML = html;
+
+        // Ocultar la columna de acciones si es un usuario externo
+        if (currentLoggedInUser && currentLoggedInUser.role === 'externo') {
+            const table = tablaHistorialDiv.querySelector('table');
+            if (table) {
+                // Ocultar el encabezado de "Acciones"
+                const thActions = table.querySelector('th:last-child');
+                if (thActions && thActions.textContent === 'Acciones') {
+                    thActions.style.display = 'none';
+                }
+                // Ocultar las celdas de "Acciones" en cada fila
+                table.querySelectorAll('tr').forEach(row => {
+                    const tdActions = row.querySelector('td:last-child');
+                    if (tdActions) {
+                        tdActions.style.display = 'none';
+                    }
+                });
+            }
+            // Ocultar el botón de exportar para usuarios externos
+            document.querySelector('#historial .btn[onclick="exportarExcel()"]').style.display = 'none';
+        } else {
+            // Asegurarse de que el botón de exportar esté visible para usuarios internos
+            document.querySelector('#historial .btn[onclick="exportarExcel()"]').style.display = 'inline-block';
+        }
+    }
+
+    // Funciones de edición de autorización
+    function cargarAutorizacionParaEdicion(numAutorizacion) {
+        // Solo permitir editar si el usuario es interno
+        if (currentLoggedInUser && currentLoggedInUser.role === 'externo') {
+            alert("No tienes permiso para editar autorizaciones.");
+            return;
+        }
+
+        const auth = historial.find(item => item.numero === numAutorizacion);
+        if (!auth) {
+            alert("Autorización no encontrada.");
+            return;
+        }
+
+        editingAuthNum = numAutorizacion;
+        document.getElementById('editAutorizacionForm').style.display = 'block';
+
+        document.getElementById('editNumAutorizacion').value = auth.numero;
+        document.getElementById('editFechaCreacion').value = `${auth.fecha} ${auth.hora}`;
+
+        // Llenar el select de empresas
+        const editCodigoEmpresaSelect = document.getElementById('editCodigoEmpresa');
+        editCodigoEmpresaSelect.innerHTML = ''; // Limpiar opciones anteriores
+        empresas.forEach(emp => {
+            const option = document.createElement('option');
+            option.value = emp.codigo;
+            option.textContent = `${emp.nombre} (${emp.codigo})`;
+            editCodigoEmpresaSelect.appendChild(option);
+        });
+        editCodigoEmpresaSelect.value = auth.codigoEmpresa;
+        actualizarInfoEmpresaEdit(); // Mostrar info de la empresa seleccionada
+
+        document.getElementById('editBanco').value = auth.banco;
+        document.getElementById('editCuenta').value = auth.cuenta;
+        document.getElementById('editCheque').value = auth.cheque;
+        document.getElementById('editValor').value = auth.valor;
+
+        // El tipo de cheque no es directamente editable, sino que depende de la empresa
+        const editTipoChequeSelect = document.getElementById('editTipoCheque');
+        editTipoChequeSelect.innerHTML = `<option value="${auth.tipoCheque}">${auth.tipoCheque === 'al_dia' ? 'Cheque al Día' : auth.tipoCheque === 'posfechado' ? 'Cheque Posfechado' : 'Letra de Cambio'}</option>`;
+
+
+        document.getElementById('editFechaCobro').value = auth.fechaCobro || '';
+        document.getElementById('editCedula').value = auth.cedula;
+        document.getElementById('editNombreCliente').value = auth.nombreCliente;
+        document.getElementById('editTelefonoCliente').value = auth.telefonoCliente;
+        document.getElementById('editEstado').value = auth.estado;
+        document.getElementById('editMotivo').value = auth.motivo || '';
+    }
+
+    function actualizarInfoEmpresaEdit() {
+        const selectedCodigo = document.getElementById('editCodigoEmpresa').value;
+        const empresa = empresas.find(emp => emp.codigo === selectedCodigo);
+        const editEmpresaInfoElem = document.getElementById('editEmpresaInfo');
+        const editTipoChequeSelect = document.getElementById('editTipoCheque');
+        const editFechaCobroInput = document.getElementById('editFechaCobro');
+
+        if (empresa) {
+            editEmpresaInfoElem.innerText = `RUC: ${empresa.ruc}, Teléfono: ${empresa.telefono}, Comisión: ${empresa.comision}%, Monto Máximo: ${empresa.monto.toFixed(2)}, Plazo: ${empresa.plazo || 'N/A'} días.`;
+            // Actualizar el tipo de cheque según la empresa seleccionada
+            editTipoChequeSelect.innerHTML = `<option value="${empresa.tipo}">${empresa.tipo === 'al_dia' ? 'Cheque al Día' : empresa.tipo === 'posfechado' ? 'Cheque Posfechado' : 'Letra de Cambio'}</option>`;
+            editFechaCobroInput.style.display = (empresa.tipo !== 'al_dia') ? 'block' : 'none';
+        } else {
+            editEmpresaInfoElem.innerText = 'Seleccione una empresa válida.';
+            editTipoChequeSelect.innerHTML = '';
+            editFechaCobroInput.style.display = 'none';
+        }
+    }
+
+    function guardarEdicionAutorizacion() {
+        if (!editingAuthNum) {
+            alert("No hay autorización en edición.");
+            return;
+        }
+
+        const index = historial.findIndex(item => item.numero === editingAuthNum);
+        if (index === -1) {
+            alert("Error: Autorización no encontrada para actualizar.");
+            return;
+        }
+
+        const auth = historial[index]; // Referencia al objeto original
+
+        // Obtener los valores del formulario
+        const newCodigoEmpresa = document.getElementById('editCodigoEmpresa').value.trim();
+        const newEmpresa = empresas.find(e => e.codigo === newCodigoEmpresa);
+        if (!newEmpresa) {
+            alert("Empresa seleccionada no válida.");
+            return;
+        }
+
+        const newBanco = document.getElementById('editBanco').value.trim();
+        const newCuenta = document.getElementById('editCuenta').value.trim();
+        const newCheque = document.getElementById('editCheque').value.trim();
+        const newValor = parseFloat(document.getElementById('editValor').value);
+        const newFechaCobro = document.getElementById('editFechaCobro').value;
+        const newCedula = document.getElementById('editCedula').value.trim();
+        const newNombreCliente = document.getElementById('editNombreCliente').value.trim();
+        const newTelefonoCliente = document.getElementById('editTelefonoCliente').value.trim();
+        const newEstado = document.getElementById('editEstado').value;
+        const newMotivo = document.getElementById('editMotivo').value.trim();
+
+        // Validaciones básicas (se pueden añadir más según sea necesario)
+        if (!newBanco || !newCuenta || !newCheque || isNaN(newValor) || newValor <= 0 || !newCedula || !newNombreCliente || !newTelefonoCliente) {
+            alert("Por favor, complete todos los campos obligatorios y asegúrese de que el valor sea positivo.");
+            return;
+        }
+
+        // Validación de monto máximo con la nueva empresa
+        if (newValor > newEmpresa.monto) {
+            alert(`El valor del cheque (${newValor.toFixed(2)}) excede el monto máximo permitido para la empresa seleccionada (${newEmpresa.monto.toFixed(2)}).`);
+            return;
+        }
+
+        // Validación de fecha de cobro para posfechados/letras
+        if ((newEmpresa.tipo === 'posfechado' || newEmpresa.tipo === 'letra')) {
+            if (!newFechaCobro) {
+                alert("Para cheques posfechados o letras de cambio, la 'Fecha de Cobro' es obligatoria.");
+                return;
+            }
+            const today = new Date();
+            today.setHours(0,0,0,0); // Normalizar a inicio del día para la comparación
+
+            const cobroDate = new Date(newFechaCobro);
+            cobroDate.setHours(0,0,0,0); // Normalizar
+
+            if (cobroDate <= today && auth.estado !== 'bloqueado') { // Permitir fechas pasadas si el cheque ya está bloqueado
+                alert("Para cheques posfechados o letras de cambio, la 'Fecha de Cobro' debe ser posterior a la fecha actual (a menos que el cheque ya esté bloqueado).");
+                return;
+            }
+
+            // Validación de plazo máximo
+            if (newEmpresa.plazo && parseInt(newEmpresa.plazo) > 0) {
+                const limiteDate = new Date(today);
+                limiteDate.setDate(today.getDate() + parseInt(newEmpresa.plazo));
+
+                if (cobroDate > limiteDate) {
+                    alert(`La fecha de cobro (${newFechaCobro}) excede el plazo máximo permitido de ${newEmpresa.plazo} días para este tipo de servicio. La fecha límite es ${limiteDate.toLocaleDateString('es-EC')}.`);
+                    return;
+                }
+            }
+        }
+
+
+        // Actualizar el objeto de la autorización
+        auth.codigoEmpresa = newCodigoEmpresa;
+        auth.nombreEmpresa = newEmpresa.nombre;
+        auth.rucEmpresa = newEmpresa.ruc;
+        auth.banco = newBanco;
+        auth.cuenta = newCuenta;
+        auth.cheque = newCheque;
+        auth.valor = newValor;
+        auth.comision = (newValor * newEmpresa.comision) / 100; // Recalcular comisión
+        auth.tipoCheque = newEmpresa.tipo; // El tipo de cheque siempre se toma de la empresa
+        auth.fechaCobro = newFechaCobro;
+        auth.cedula = newCedula;
+        auth.nombreCliente = newNombreCliente;
+        auth.telefonoCliente = newTelefonoCliente;
+        auth.estado = newEstado;
+        auth.motivo = newMotivo;
+
+        guardarDatos();
+        alert(`Autorización ${editingAuthNum} actualizada con éxito.`);
+        cancelarEdicionAutorizacion();
+        renderHistorial(); // Refrescar la tabla de historial
+    }
+
+    function cancelarEdicionAutorizacion() {
+        editingAuthNum = null;
+        document.getElementById('editAutorizacionForm').style.display = 'none';
+        // Limpiar formulario si es necesario (aunque se sobreescribe al cargar)
+    }
+
+    function exportarExcel() {
+        // Solo permitir exportar si el usuario es interno
+        if (currentLoggedInUser && currentLoggedInUser.role === 'externo') {
+            alert("No tienes permiso para exportar el historial.");
+            return;
+        }
+
+        if (historial.length === 0) {
+            alert("No hay datos en el historial para exportar.");
+            return;
+        }
+
+        let csvContent = "data:text/csv;charset=utf-8,\uFEFF"; // BOM para asegurar codificación UTF-8
+        const headers = ["Fecha", "Hora", "N° Autorización", "Empresa (Código)", "RUC Empresa", "Banco", "Cuenta", "Cheque", "Valor", "Comisión", "Tipo Cheque", "Fecha Cobro", "Cédula/RUC Cliente", "Nombre Cliente", "Teléfono Cliente", "Estado", "Motivo"];
+        csvContent += headers.join(";") + "\n"; // Usar punto y coma como separador
+
+        // Filtrar el historial para exportación si es un usuario externo (aunque ya se restringe el botón, se mantiene por seguridad)
+        let historialParaExportar = historial;
+        if (currentLoggedInUser && currentLoggedInUser.role === 'externo' && currentLoggedInUser.empresasPermitidas) {
+            historialParaExportar = historial.filter(item =>
+                currentLoggedInUser.empresasPermitidas.includes(item.codigoEmpresa)
+            );
+        }
+
+        historialParaExportar.forEach(item => {
+            let row = [
+                item.fecha,
+                item.hora,
+                item.numero,
+                `${item.nombreEmpresa} (${item.codigoEmpresa})`,
+                item.rucEmpresa,
+                item.banco,
+                item.cuenta,
+                item.cheque,
+                item.valor.toFixed(2),
+                item.comision ? item.comision.toFixed(2) : '0.00',
+                item.tipoCheque === 'al_dia' ? 'Al Día' : item.tipoCheque === 'posfechado' ? 'Posfechado' : 'Letra',
+                item.fechaCobro || 'N/A',
+                item.cedula,
+                item.nombreCliente,
+                item.telefonoCliente,
+                item.estado.charAt(0).toUpperCase() + item.estado.slice(1),
+                item.motivo || 'N/A'
+            ];
+            csvContent += row.join(";") + "\n";
+        });
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "historial_autorizaciones.csv");
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        alert("Historial exportado a Excel (CSV).");
+    }
+
+    // Funciones de gestión de usuarios
+    function toggleEmpresasPermitidas() {
+        const tipoUsuario = document.querySelector('input[name="userType"]:checked').value;
+        const empresasPermitidasContainer = document.getElementById('empresasPermitidasContainer');
+        if (tipoUsuario === 'externo') {
+            empresasPermitidasContainer.style.display = 'block';
+            cargarEmpresasCheckboxes();
+        } else {
+            empresasPermitidasContainer.style.display = 'none';
+        }
+    }
+
+    function cargarEmpresasCheckboxes(selectedEmpresas = []) {
+        const listaEmpresasCheckboxes = document.getElementById('listaEmpresasCheckboxes');
+        listaEmpresasCheckboxes.innerHTML = ''; // Limpiar anteriores
+
+        if (empresas.length === 0) {
+            listaEmpresasCheckboxes.innerHTML = '<p>No hay empresas registradas para asignar.</p>';
+            return;
+        }
+
+        empresas.forEach(emp => {
+            const div = document.createElement('div');
+            div.className = 'empresa-checkbox';
+            const checkbox = document.createElement('input');
+            checkbox.type = 'checkbox';
+            checkbox.id = `empresa-${emp.codigo}`;
+            checkbox.value = emp.codigo;
+            checkbox.checked = selectedEmpresas.includes(emp.codigo);
+
+            const label = document.createElement('label');
+            label.htmlFor = `empresa-${emp.codigo}`;
+            label.textContent = `${emp.nombre} (${emp.codigo})`;
+
+            div.appendChild(checkbox);
+            div.appendChild(label);
+            listaEmpresasCheckboxes.appendChild(div);
+        });
+    }
+
+    function crearUsuario() {
+        const newUser = document.getElementById('nuevoUsuario').value.trim();
+        const newPass = document.getElementById('nuevaContrasena').value.trim();
+        const userType = document.querySelector('input[name="userType"]:checked').value;
+        let empresasPermitidas = [];
+
+        if (!newUser || !newPass) {
+            alert("Por favor, ingrese un nombre de usuario y una contraseña.");
+            return;
+        }
+
+        if (usuarios.some(user => user.user === newUser)) {
+            alert(`El usuario '${newUser}' ya existe.`);
+            return;
+        }
+
+        if (userType === 'externo') {
+            document.querySelectorAll('#listaEmpresasCheckboxes input[type="checkbox"]:checked').forEach(checkbox => {
+                empresasPermitidas.push(checkbox.value);
+            });
+            if (empresasPermitidas.length === 0) {
+                alert("Para un usuario externo, debe seleccionar al menos una empresa permitida.");
+                return;
+            }
+        }
+
+        usuarios.push({
+            user: newUser,
+            pass: newPass,
+            role: userType,
+            status: 'activo', // Por defecto, activo al crear
+            empresasPermitidas: userType === 'externo' ? empresasPermitidas : undefined // Guardar solo para externos
+        });
+        guardarDatos();
+        alert(`Usuario '${newUser}' (${userType}) creado con éxito.`);
+        cancelarEdicionUsuario(); // Limpiar y resetear el formulario
+        renderListaUsuarios();
+    }
+
+    function cargarUsuarioParaEdicion(username) {
+        const user = usuarios.find(u => u.user === username);
+        if (user) {
+            editingUser = username;
+
+            document.getElementById('nuevoUsuario').value = user.user;
+            document.getElementById('nuevaContrasena').value = user.pass; // Se puede cargar la contraseña o dejarla vacía para que la re-ingresen
+
+            document.getElementById('tipoInterno').checked = (user.role === 'interno');
+            document.getElementById('tipoExterno').checked = (user.role === 'externo');
+            toggleEmpresasPermitidas(); // Mostrar/ocultar el contenedor de empresas
+
+            if (user.role === 'externo' && user.empresasPermitidas) {
+                cargarEmpresasCheckboxes(user.empresasPermitidas);
+            }
+
+            document.getElementById('nuevoUsuario').disabled = true; // No permitir cambiar el username
+            document.getElementById('btnGuardarUsuario').style.display = 'none';
+            document.getElementById('btnActualizarUsuario').style.display = 'inline-block';
+            document.getElementById('btnCancelarEdicionUsuario').style.display = 'inline-block';
+        }
+    }
+
+    function actualizarUsuario() {
+        if (!editingUser) {
+            alert("No hay usuario seleccionado para actualizar.");
+            return;
+        }
+
+        const index = usuarios.findIndex(u => u.user === editingUser);
+        if (index === -1) {
+            alert("Error: Usuario no encontrado para actualizar.");
+            return;
+        }
+
+        const userToUpdate = usuarios[index];
+
+        const newPass = document.getElementById('nuevaContrasena').value.trim();
+        const userType = document.querySelector('input[name="userType"]:checked').value;
+        let empresasPermitidas = [];
+
+        if (!newPass) {
+            alert("La contraseña no puede estar vacía.");
+            return;
+        }
+
+        if (userType === 'externo') {
+            document.querySelectorAll('#listaEmpresasCheckboxes input[type="checkbox"]:checked').forEach(checkbox => {
+                empresasPermitidas.push(checkbox.value);
+            });
+            if (empresasPermitidas.length === 0) {
+                alert("Para un usuario externo, debe seleccionar al menos una empresa permitida.");
+                return;
+            }
+        }
+
+        userToUpdate.pass = newPass;
+        userToUpdate.role = userType;
+        userToUpdate.empresasPermitidas = userType === 'externo' ? empresasPermitidas : undefined;
+
+        guardarDatos();
+        alert(`Usuario '${userToUpdate.user}' actualizado con éxito.`);
+        cancelarEdicionUsuario();
+        renderListaUsuarios();
+    }
+
+    function eliminarUsuario(username) {
+        if (username === 'admin') {
+            alert("El usuario 'admin' no puede ser eliminado.");
+            return;
+        }
+        if (currentLoggedInUser && currentLoggedInUser.user === username) {
+            alert("No puedes eliminar tu propia cuenta mientras estás logeado.");
+            return;
+        }
+
+        if (confirm(`¿Estás seguro de que quieres eliminar al usuario '${username}'?`)) {
+            usuarios = usuarios.filter(user => user.user !== username);
+            guardarDatos();
+            alert(`Usuario '${username}' eliminado.`);
+            renderListaUsuarios();
+        }
+    }
+
+    function toggleEstadoUsuario(username) {
+        if (username === 'admin') {
+            alert("El estado del usuario 'admin' no puede ser cambiado.");
+            return;
+        }
+        if (currentLoggedInUser && currentLoggedInUser.user === username) {
+            alert("No puedes cambiar el estado de tu propia cuenta mientras estás logeado.");
+            return;
+        }
+
+        const index = usuarios.findIndex(u => u.user === username);
+        if (index !== -1) {
+            usuarios[index].status = usuarios[index].status === 'activo' ? 'inactivo' : 'activo';
+            guardarDatos();
+            alert(`Estado del usuario '${username}' cambiado a ${usuarios[index].status}.`);
+            renderListaUsuarios();
+        }
+    }
+
+    function cancelarEdicionUsuario() {
+        editingUser = null;
+        document.getElementById('nuevoUsuario').value = '';
+        document.getElementById('nuevaContrasena').value = '';
+        document.getElementById('tipoInterno').checked = true; // Volver a Interno por defecto
+        toggleEmpresasPermitidas(); // Ocultar el contenedor de empresas
+
+        document.getElementById('nuevoUsuario').disabled = false; // Habilitar edición del username
+        document.getElementById('btnGuardarUsuario').style.display = 'inline-block';
+        document.getElementById('btnActualizarUsuario').style.display = 'none';
+        document.getElementById('btnCancelarEdicionUsuario').style.display = 'none';
+    }
+
+    function renderListaUsuarios() {
+        const listaUsuariosDiv = document.getElementById('listaUsuarios');
+        let html = "";
+
+        if (usuarios.length > 0) {
+            html += "<table><tr><th>Usuario</th><th>Rol</th><th>Estado</th><th>Empresas Asignadas</th><th>Acciones</th></tr>";
+            usuarios.forEach(user => {
+                const empresasAsignadas = user.empresasPermitidas && user.empresasPermitidas.length > 0
+                    ? empresas.filter(emp => user.empresasPermitidas.includes(emp.codigo)).map(emp => emp.nombre).join(', ')
+                    : 'N/A';
+                html += `<tr>
+                    <td>${user.user}</td>
+                    <td>${user.role.charAt(0).toUpperCase() + user.role.slice(1)}</td>
+                    <td style="color: ${user.status === 'activo' ? 'green' : 'red'}; font-weight: bold;">${user.status.charAt(0).toUpperCase() + user.status.slice(1)}</td>
+                    <td>${user.role === 'externo' ? empresasAsignadas : 'N/A'}</td>
+                    <td>
+                        <button class="btn edit" onclick="cargarUsuarioParaEdicion('${user.user}')">Editar</button>
+                        <button class="btn toggle-status" onclick="toggleEstadoUsuario('${user.user}')">${user.status === 'activo' ? 'Inactivar' : 'Activar'}</button>
+                        <button class="btn delete" onclick="eliminarUsuario('${user.user}')">Eliminar</button>
+                    </td>
+                </tr>`;
+            });
+            html += "</table>";
+        } else {
+            html += "<p>No hay usuarios registrados.</p>";
+        }
+        listaUsuariosDiv.innerHTML = html;
+    }
+
+</script>
+</body>
+</html>
